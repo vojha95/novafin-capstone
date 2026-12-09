@@ -1,67 +1,33 @@
-# Vineet's NovaFin workspace
+# NovaFin: deploying ₹1,000 crore with machine learning
 
-My version of every capstone module, built to the *NovaFin Capstone — Project Blueprint*. Module and folder names
-match `novafin_capstone/`, so each module can be compared one-to-one and the best output chosen per module.
+My implementation of the NovaFin integrated capstone for **Machine Learning in Finance (IIT Bombay PG)**. NovaFin, a
+fictional Indian financial firm, must decide how to deploy ₹1,000 crore across lending, equities, derivatives,
+strategic projects, trading and treasury. I built all nine modules plus a liquidity-stress layer, then an optimiser
+that allocates the capital from each module's results alone.
 
-## Layout
+This was a team project; this repository holds only my work. The team repository, with every member's version, is
+[mepravintp/Machine-Learning-in-Finance-capstone-project](https://github.com/mepravintp/Machine-Learning-in-Finance-capstone-project).
 
-```
-vineet/
-  src/novakit/     shared toolkit: every notebook imports it
-    config.py      paths, data loading, seed 42, locked assumptions
-    splits.py      repeated stratified CV, time split, whole-day blocks, monthly walk-forward with a gap
-    evaluate.py    classification and regression metrics, calibration, cost curve, rank IC
-    explain.py     coefficients, SHAP top drivers and individual cases
-    finance.py     NPV, IRR, eNPV, ECL, CLV, Sharpe, drawdown, VaR, Black-Scholes, Greeks, implied vol, RAROC
-    handoff.py     writes and reads each module's Module 9 record
-  notebooks/       00_setup_and_data_audit … 10_allocation (run in order, from inside notebooks/)
-  results/         results/<Module folder>/handoff.json and tables
-  figures/         figures/<Module folder>/*.png
-  tests/           toolkit tests
-```
+**Deliverables:** [Capstone report (PDF)](deliverables/NovaFin_Capstone_Report.pdf) ·
+[Board presentation (PDF)](deliverables/NovaFin_Board_Presentation.pdf)
 
-## Run
+## Highlights
 
-```bash
-pip install -r requirements.txt
-python -m pytest                 # from vineet/
-jupyter lab notebooks/           # run 00 → 10 in order
-```
-
-Data is read from `../novafin_capstone/data/` and never copied or edited. To read it from somewhere else,
-set `NOVAFIN_DATA` to the folder holding the CSVs.
-
-**VS Code:** open the repo folder, open a notebook, and pick the `pml_env` kernel (Select Kernel, top right).
-Notebooks run from their own folder, which is what `../src` assumes.
-
-## Conventions
-
-- Seed 42 everywhere; splits follow the blueprint (time split for transactions, whole days for the order book,
-  monthly walk-forward with a 21-day gap for market data, repeated stratified CV for the rest).
-- Every module ends with `handoff.write_handoff(...)`: business_line, capacity_cr, expected_return_pct,
-  expected_loss_pct, capital_charge_pct, raroc_pct (computed, never typed), stress_loss_pct, ml_edge, evidence,
-  key_risks. Notebook 10 builds the allocation from these files only.
-- XGBoost stands in for LightGBM in Module 5.
-
-## Status
-
-| # | Notebook | Module | Status |
-|---|---|---|---|
-| 00 | 00_setup_and_data_audit | Data audit | Done: matches the blueprint's audit table, two refinements noted |
-| 01 | 01_strategic_initiatives | 1 Strategic initiatives | Done: Fund 30 (₹44.8 cr), Review 7, Reject 143; handoff written |
-| 02 | 02_credit_risk | 2 Credit risk | Done: Approve 1,600 (₹118.0 cr), Review 2,403, Reject 997; ml_edge none on the hold-out; handoff written |
-| 03 | 03_fraud | 3 Fraud detection | Done: flag ₹24,700 and above, 4.4 alerts a day, saves ₹14.3 lakh a year; no model beats the rule (ml_edge none); handoff written |
-| 04 | 04_churn_clv | 4 Churn and CLV | Done: call the 1,000 highest-CLV customers; no churn model beats the 1.78% base rate (ml_edge none); CLV is an exact formula; break-even save rate 20.4%; handoff written |
-| 05 | 05_equity_returns | 5 Equity returns | Done: no forecast ranks the stocks (IC −0.02 to +0.04, Holm p 1.00); no top-5 portfolio beats equal weight net of costs (ml_edge none); predictions passed to 06 |
-| 06 | 06_portfolio | 6 Portfolio optimisation | Done: hold equal weight; no optimiser or ML portfolio beats it gross or net (Holm p 1.00, 18 flip settings); stress loss 37% at correlation 0.4; capacity ₹346 cr; handoff written |
-| 07 | 07_hft | 7 High-frequency order book | Done: logistic on 26 book features (log loss −11.6%, OBI does most); trading nets +0.59 bp after 3.5 bp fees (break-even 4.1 bp), capped by thin books: not funded; execution aid saves 1.31 bp per order (ml_edge validated, +0.03 bp over OBI); handoff written |
-| 08 | 08_options | 8 Derivatives | Done: Black–Scholes prices within noise (RMSE ₹9.8, R² 0.998, no smile); no ML model beats it on test (direct XGBoost +₹3.2; hybrids tie; ml_edge none); written book: delta hedge alone deepens a 2020-style loss to 128% of premium, delta-vega cuts it to 17%; 90% put floor cuts the equity sleeve's 99% loss from 37% to 12% for 0.89% a year; handoff written |
-| 09 | 09_liquidity_stress | Treasury: liquidity reserve | Done: file in ₹ lakh; ₹4.9 cr a day funded by wholesale money; no forecast beats the average (ml_edge none), the loan schedule nowcasts it; freeze + 10% run needs ₹215 cr over 30 days against a ₹114 cr buffer: ring-fence ₹105 cr; 20% run met by contingency; handoff written |
-| 10 | 10_allocation | 9 Integrated allocation | Done: LP on the handoffs (risk-adjusted, 15% hurdle on unexpected stress): ₹346 cr equity with a 90% put floor, ₹45 cr initiatives, ₹105 cr liquidity reserve, ₹505 cr Treasury bills for staged deployment; ₹93 cr expected a year, about break-even in the combined stress year, ₹50 cr at every line's 99% loss; lending at the margin (in at a 10% hurdle); HFT not funded |
+- **End-to-end capital allocation.** Eleven notebooks feed one linear-programming allocator through a typed hand-off
+  record (capacity, expected return, expected and stress loss, capital charge, RAROC). The allocator never sees a
+  hand-typed number.
+- **ML only where it earns its place.** Every model is tested against a simple benchmark on held-out data, with
+  multiple-testing correction (Holm). ML beat the benchmark in one place, order-book execution timing (Module 7),
+  and was weak for project success (Module 1). Everywhere else a rule, formula or equal weight won, and the
+  recommendation says so.
+- **Leakage-safe validation.** Time splits for transactions, whole-day blocks for the order book, monthly
+  walk-forward with a 21-day gap for market data, repeated stratified CV elsewhere.
+- **Finance, not just accuracy.** Decisions are scored in rupees: NPV/IRR/eNPV, expected credit loss, CLV, Sharpe,
+  drawdown, VaR, Black–Scholes and Greeks, RAROC against a 15% hurdle.
+- **Tested toolkit.** A shared package, `novakit`, with pytest coverage for splits, metrics, finance formulas and
+  hand-offs.
 
 ## Answer to the Board
-
-Built by notebook 10's optimiser from the handoff files alone. The objective is risk-adjusted return: 15% hurdle on unexpected stress loss.
 
 | Deploy | ₹ cr | Why |
 |---|---|---|
@@ -72,9 +38,62 @@ Built by notebook 10's optimiser from the handoff files alone. The objective is 
 | Treasury bills, held for staged deployment | 505 | Nothing else in the data pays for its risk at a 15% hurdle |
 | **Total** | **1,000** | **₹93 cr expected a year (9.3%); −₹0.6 cr in the combined stress year; ₹50 cr if every line hits its 99% loss** |
 
-**Not funded.**
-- **Lending:** priced at the hurdle, so 7.0–7.5% after expected losses when funded from capital. It enters at a 10% hurdle.
-- **Unhedged equity:** the floor removes two-thirds of the stress loss for 0.9 points of return.
-- **High-frequency trading:** 0.6 bp a trade after fees; its signal times NovaFin's own orders instead.
+**Not funded.** Lending is priced at the hurdle (7.0–7.5% after expected losses) and enters only at a 10% hurdle.
+Unhedged equity loses to the put floor, which removes two-thirds of the stress loss for 0.9 points of return.
+High-frequency trading nets 0.6 bp a trade after fees, so its signal is used to time NovaFin's own orders instead.
 
-**ML edge.** Validated for the execution aid (Module 7) and weak for initiative success (Module 1). None elsewhere: simple, explainable rules and benchmarks won on held-out data.
+## Modules
+
+| # | Notebook | Module | Result |
+|---|---|---|---|
+| 00 | `00_setup_and_data_audit` | Data audit | Matches the blueprint's audit table; two refinements noted |
+| 01 | `01_strategic_initiatives` | Strategic initiatives | Fund 30 projects (₹44.8 cr), review 7, reject 143 |
+| 02 | `02_credit_risk` | Credit risk | Approve 1,600 loans (₹118.0 cr), review 2,403, reject 997; no ML edge on the hold-out |
+| 03 | `03_fraud` | Fraud detection | Flag ₹24,700 and above: 4.4 alerts a day, saves ₹14.3 lakh a year; no model beats the rule |
+| 04 | `04_churn_clv` | Churn and CLV | Call the 1,000 highest-CLV customers; break-even save rate 20.4%; no churn model beats the 1.78% base rate |
+| 05 | `05_equity_returns` | Equity returns | No forecast ranks the stocks (IC −0.02 to +0.04, Holm p 1.00) |
+| 06 | `06_portfolio` | Portfolio optimisation | Hold equal weight; no optimiser beats it gross or net; capacity ₹346 cr |
+| 07 | `07_hft` | High-frequency order book | Logistic model on 26 book features cuts log loss 11.6%; as an execution aid it saves 1.31 bp per order (validated ML edge) |
+| 08 | `08_options` | Derivatives | Black–Scholes prices within noise (R² 0.998); delta-vega hedging cuts a 2020-style loss from 128% to 17% of premium |
+| 09 | `09_liquidity_stress` | Liquidity reserve | Freeze plus 10% run needs ₹215 cr over 30 days against a ₹114 cr buffer: ring-fence ₹105 cr |
+| 10 | `10_allocation` | Integrated allocation | LP on the hand-offs produces the Board answer above |
+
+## Repository layout
+
+```
+src/novakit/     shared toolkit imported by every notebook
+  config.py      paths, data loading, seed 42, locked assumptions
+  splits.py      repeated stratified CV, time split, whole-day blocks, walk-forward with a gap
+  evaluate.py    classification and regression metrics, calibration, cost curve, rank IC
+  explain.py     coefficients, SHAP top drivers, individual cases
+  finance.py     NPV, IRR, eNPV, ECL, CLV, Sharpe, drawdown, VaR, Black–Scholes, Greeks, implied vol, RAROC
+  handoff.py     writes and reads each module's hand-off record
+notebooks/       00 → 10, run in order
+results/         per-module hand-off JSON and result tables
+figures/         per-module charts
+tests/           pytest suite for the toolkit
+deliverables/    final report and Board presentation
+```
+
+## Stack
+
+Python · pandas · NumPy · SciPy · scikit-learn · statsmodels · XGBoost · SHAP · matplotlib · seaborn · Jupyter · pytest
+
+## Running it
+
+```bash
+pip install -r requirements.txt
+python -m pytest                       # toolkit tests
+export NOVAFIN_DATA=/path/to/csvs      # the course dataset (not included)
+jupyter lab notebooks/                 # run 00 → 10 in order, from inside notebooks/
+```
+
+The course dataset is not redistributed here. It lives in the team repository under `novafin_capstone/data/`; point
+`NOVAFIN_DATA` at that folder. All results and figures are committed, so the notebooks and tables can be read
+without re-running anything.
+
+## Conventions
+
+- Seed 42 everywhere.
+- Every module ends with `handoff.write_handoff(...)`; RAROC is always computed, never typed.
+- XGBoost stands in for LightGBM in Module 5.
